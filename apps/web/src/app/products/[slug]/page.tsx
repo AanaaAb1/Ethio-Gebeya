@@ -1,9 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useParams } from 'next/navigation';
 import { Star, ShieldCheck, ShoppingBag, Store, MapPin, Truck, Check, CreditCard, Smartphone } from 'lucide-react';
 
-export default function ProductDetailPage({ params }: { params: { slug: string } }) {
+export default function ProductDetailPage() {
+  const params = useParams();
+  const slugParam = (params?.slug as string) || 'authentic-habesha-kemis';
   const [selectedVariant, setSelectedVariant] = useState('v1');
   const [quantity, setQuantity] = useState(1);
   const [paymentProvider, setPaymentProvider] = useState<'TELEBIRR' | 'CHAPA' | 'COD'>('TELEBIRR');
@@ -11,7 +14,7 @@ export default function ProductDetailPage({ params }: { params: { slug: string }
 
   const product = {
     name: 'Authentic Handcrafted Habesha Kemis (Cultural Dress)',
-    slug: params.slug || 'authentic-habesha-kemis',
+    slug: slugParam,
     storeName: 'Merkato Cultural Fashion Hub',
     storeSlug: 'merkato-cultural-fashion',
     rating: 4.9,

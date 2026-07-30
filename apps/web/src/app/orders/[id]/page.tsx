@@ -1,11 +1,15 @@
 'use client';
 
 import React from 'react';
+import { useParams } from 'next/navigation';
 import { CheckCircle2, Clock, Truck, MapPin, PackageCheck, ShieldCheck, PhoneCall, Download } from 'lucide-react';
 
-export default function OrderDetailsPage({ params }: { params: { id: string } }) {
+export default function OrderDetailsPage() {
+  const params = useParams();
+  const orderId = (params?.id as string) || 'eg-ord-883921';
+
   const order = {
-    id: params.id || 'eg-ord-883921',
+    id: orderId,
     orderNumber: 'EG-ORD-883921',
     createdAt: 'July 31, 2026 at 12:45 AM',
     status: 'CONFIRMED',

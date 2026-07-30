@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ShoppingBag, MapPin, CreditCard, Smartphone, CheckCircle, ArrowRight, ShieldCheck, Truck } from 'lucide-react';
+import { ShoppingBag, MapPin, CreditCard, Smartphone, CheckCircle, ArrowRight, ShieldCheck, Truck, Tag } from 'lucide-react';
 
 export default function CheckoutPage() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
@@ -18,6 +18,11 @@ export default function CheckoutPage() {
   });
 
   const [paymentMethod, setPaymentMethod] = useState<'TELEBIRR' | 'CHAPA' | 'CBE_BIRR' | 'COD'>('TELEBIRR');
+
+  // Coupon State
+  const [couponCode, setCouponCode] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountAmount: number } | null>(null);
+  const [couponError, setCouponError] = useState('');
 
   // Cart Mock Data
   const cartItems = [
@@ -39,7 +44,23 @@ export default function CheckoutPage() {
 
   const subtotal = cartItems.reduce((acc, item) => acc + item.unitPrice * item.quantity, 0);
   const shippingFee = address.region.toLowerCase().includes('addis') ? 150 : 350;
-  const totalAmount = subtotal + shippingFee;
+  const discountAmount = appliedCoupon ? appliedCoupon.discountAmount : 0;
+  const totalAmount = Math.max(0, subtotal + shippingFee - discountAmount);
+
+  const handleApplyCoupon = (e: React.FormEvent) => {
+    e.preventDefault();
+    setCouponError('');
+    const code = couponCode.trim().toUpperCase();
+
+    if (code === 'ETHIO2026') {
+      const discount = (subtotal * 15) / 100;
+      setAppliedCoupon({ code, discountAmount: discount });
+    } else if (code === 'TELEBIRR100') {
+      setAppliedCoupon({ code, discountAmount: 100 });
+    } else {
+      setCouponError('Invalid coupon code. Try "ETHIO2026" for 15% OFF!');
+    }
+  };
 
   const handlePlaceOrder = () => {
     setLoading(true);
@@ -302,6 +323,34 @@ export default function CheckoutPage() {
               ))}
             </div>
 
+            {/* Coupon Code Redeem Input */}
+            <div className="pt-2">
+              <form onSubmit={handleApplyCoupon} className="flex gap-2">
+                <div className="relative flex-1">
+                  <Tag className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    placeholder="Promo Code (e.g. ETHIO2026)"
+                    value={couponCode}
+                    onChange={(e) => setCouponCode(e.target.value)}
+                    className="w-full bg-slate-900/80 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 uppercase focus:outline-none focus:border-ethio-accent font-mono"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl transition border border-white/10"
+                >
+                  Apply
+                </button>
+              </form>
+              {couponError && <p className="text-[11px] text-red-400 mt-1.5">{couponError}</p>}
+              {appliedCoupon && (
+                <p className="text-[11px] text-emerald-400 mt-1.5 font-semibold flex items-center gap-1">
+                  <CheckCircle className="w-3.5 h-3.5" /> Code {appliedCoupon.code} applied (-{appliedCoupon.discountAmount.toLocaleString()} ETB)
+                </p>
+              )}
+            </div>
+
             <div className="border-t border-white/10 pt-4 space-y-2 text-xs text-slate-300">
               <div className="flex justify-between">
                 <span>Subtotal</span>
@@ -311,6 +360,12 @@ export default function CheckoutPage() {
                 <span>Door Delivery ({address.subCity})</span>
                 <span className="text-emerald-400 font-semibold">{shippingFee} ETB</span>
               </div>
+              {appliedCoupon && (
+                <div className="flex justify-between text-emerald-400 font-bold">
+                  <span>Coupon Discount ({appliedCoupon.code})</span>
+                  <span>-{appliedCoupon.discountAmount.toLocaleString()} ETB</span>
+                </div>
+              )}
               <div className="flex justify-between border-t border-white/10 pt-3 text-base font-black text-white">
                 <span>Total Amount</span>
                 <span className="text-ethio-accent">{totalAmount.toLocaleString()} ETB</span>
