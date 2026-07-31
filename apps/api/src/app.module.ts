@@ -14,6 +14,7 @@ import { WishlistModule } from './modules/wishlist/wishlist.module';
 import { SellerModule } from './modules/seller/seller.module';
 import { LogisticsModule } from './modules/logistics/logistics.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { UsersModule } from './modules/users/users.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { AuditModule } from './modules/audit/audit.module';
     ]),
     HealthModule,
     AuthModule,
+    UsersModule,
     StoresModule,
     PaymentsModule,
     ProductsModule,
