@@ -11,6 +11,9 @@ import { CouponsModule } from './modules/coupons/coupons.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
 import { WishlistModule } from './modules/wishlist/wishlist.module';
+import { SellerModule } from './modules/seller/seller.module';
+import { LogisticsModule } from './modules/logistics/logistics.module';
+import { AuditModule } from './modules/audit/audit.module';
 
 @Module({
   imports: [
@@ -34,6 +37,9 @@ import { WishlistModule } from './modules/wishlist/wishlist.module';
     AdminModule,
     ReviewsModule,
     WishlistModule,
+    SellerModule,
+    LogisticsModule,
+    AuditModule,
   ],
 })
 export class AppModule {}
