@@ -27,11 +27,6 @@ export class OrderItemInputDto {
   @IsNumber()
   @Min(1)
   quantity: number;
-
-  @ApiProperty({ example: 1450, description: 'Unit price in ETB' })
-  @IsNumber()
-  @Min(0)
-  unitPrice: number;
 }
 
 export class EthiopianAddressDto {
@@ -67,11 +62,6 @@ export class EthiopianAddressDto {
 }
 
 export class CreateOrderDto {
-  @ApiProperty({ example: 'store-uuid-here' })
-  @IsString()
-  @IsNotEmpty()
-  storeId: string;
-
   @ApiProperty({ type: [OrderItemInputDto] })
   @IsArray()
   @ValidateNested({ each: true })
