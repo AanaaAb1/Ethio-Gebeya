@@ -2,17 +2,20 @@
 
 import React, { useEffect, useState } from 'react';
 import { Star, ShoppingBag, Store, Heart } from 'lucide-react';
-import { api } from '@/lib/api';
+import { api, Product } from '@/lib/api';
+import { useCommerce } from '@/context/CommerceContext';
+import Link from 'next/link';
 
 export default function ProductGrid() {
-  const [products, setProducts] = useState<any[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const { addToCart } = useCommerce();
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const response = await api.get('/products');
-        setProducts(response.data);
+        const response = await api.products({ limit: 12 });
+        setProducts(response.items);
       } catch (error) {
         console.error('Failed to fetch products', error);
       } finally {
@@ -68,9 +71,7 @@ export default function ProductGrid() {
                     <Store className="w-3 h-3 text-ethio-accent" />
                     <span>{prod.store?.name || 'Local Merchant'}</span>
                   </div>
-                  <h3 className="font-bold text-white text-base group-hover:text-ethio-accent transition-colors line-clamp-2">
-                    {prod.name}
-                  </h3>
+                  <Link href={`/products/${prod.slug}`}><h3 className="font-bold text-white text-base group-hover:text-ethio-accent transition-colors line-clamp-2">{prod.name}</h3></Link>
                 </div>
 
                 <div className="space-y-3 pt-2">
@@ -88,7 +89,7 @@ export default function ProductGrid() {
                     </div>
                   </div>
 
-                  <button className="w-full py-2.5 rounded-xl bg-gradient-to-r from-ethio-accent to-emerald-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all">
+                  <button onClick={() => addToCart(prod, prod.variants.length === 1 ? prod.variants[0] : undefined)} className="w-full py-2.5 rounded-xl bg-gradient-to-r from-ethio-accent to-emerald-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-md transition-all">
                     <ShoppingBag className="w-4 h-4" />
                     <span>Add to Cart</span>
                   </button>
