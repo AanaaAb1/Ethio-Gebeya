@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import './globals.css';
+import AppProviders from '@/components/AppProviders';
 
 export const metadata: Metadata = {
   title: 'Ethio Gebeya | Ethiopia Multi-Vendor Marketplace Platform',
@@ -26,9 +27,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen flex flex-col justify-between antialiased">
-        <Header />
-        <main className="flex-grow">{children}</main>
-        <Footer />
+        <AppProviders>
+          <Header />
+          <main className="flex-grow">{children}</main>
+          <Footer />
+        </AppProviders>
       </body>
     </html>
   );
