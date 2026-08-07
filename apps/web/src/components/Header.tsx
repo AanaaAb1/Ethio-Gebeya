@@ -2,8 +2,11 @@
 
 import React, { useState } from 'react';
 import { ShoppingBag, Search, Store, User, Globe, Menu, X, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import { useCommerce } from '@/context/CommerceContext';
 
 export default function Header() {
+  const { user, cartCount, logout } = useCommerce();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [lang, setLang] = useState<'EN' | 'AM' | 'OM'>('EN');
 
@@ -64,18 +67,17 @@ export default function Header() {
           </a>
 
           {/* Cart Icon */}
-          <button className="relative p-2 text-slate-300 hover:text-white transition-colors">
+          <Link href="/checkout" className="relative p-2 text-slate-300 hover:text-white transition-colors">
             <ShoppingBag className="w-5 h-5" />
-            <span className="absolute top-0 right-0 bg-ethio-red text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
-              3
-            </span>
-          </button>
+            {cartCount > 0 && <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold h-5 min-w-5 px-1 rounded-full flex items-center justify-center">{cartCount}</span>}
+          </Link>
 
           {/* User Account */}
-          <button className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-white border border-slate-700 text-xs transition-colors">
+          <Link href={user ? '/customer/dashboard' : '/login'} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-white border border-slate-700 text-xs transition-colors">
             <User className="w-4 h-4 text-ethio-accent" />
-            <span>Sign In</span>
-          </button>
+            <span>{user ? user.fullName.split(' ')[0] : 'Sign In'}</span>
+          </Link>
+          {user && <button onClick={logout} className="text-xs text-slate-400 hover:text-red-400">Logout</button>}
         </div>
 
         {/* Mobile Hamburger */}
