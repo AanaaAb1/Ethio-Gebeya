@@ -53,6 +53,7 @@ export class ProductsService {
 
     const where: any = {
       status: 'ACTIVE',
+      store: { status: 'ACTIVE' },
     };
 
     if (search) {
@@ -117,10 +118,17 @@ export class ProductsService {
       },
     });
 
-    if (!product) {
+    if (!product || product.status !== 'ACTIVE' || product.store.status !== 'ACTIVE') {
       throw new NotFoundException(`Product with slug '${slug}' not found`);
     }
 
     return product;
+  }
+
+  async findCategories(): Promise<any> {
+    return prisma.category.findMany({
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, slug: true },
+    });
   }
 }

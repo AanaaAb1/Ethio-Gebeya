@@ -5,8 +5,11 @@ import { ToggleWishlistDto } from './dto/toggle-wishlist.dto';
 @Injectable()
 export class WishlistService {
   async toggleWishlistItem(userId: string, dto: ToggleWishlistDto): Promise<any> {
-    const product = await prisma.product.findUnique({ where: { id: dto.productId } });
-    if (!product) {
+    const product = await prisma.product.findUnique({
+      where: { id: dto.productId },
+      include: { store: { select: { status: true } } },
+    });
+    if (!product || product.status !== 'ACTIVE' || product.store.status !== 'ACTIVE') {
       throw new NotFoundException('Product not found');
     }
 
@@ -39,7 +42,10 @@ export class WishlistService {
 
   async getMyWishlist(userId: string): Promise<any> {
     const items = await prisma.wishlist.findMany({
-      where: { userId },
+      where: {
+        userId,
+        product: { status: 'ACTIVE', store: { status: 'ACTIVE' } },
+      },
       include: {
         product: {
           include: {
