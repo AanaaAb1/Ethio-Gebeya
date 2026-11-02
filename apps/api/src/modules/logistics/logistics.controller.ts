@@ -1,10 +1,17 @@
-import { Controller, Get, Patch, Param, Body } from '@nestjs/common';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { Controller, Get, Patch, Param, Body, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { LogisticsService } from './logistics.service';
 import { UpdateShipmentStatusDto } from './dto/update-shipment-status.dto';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { Role } from '@ethio-gebaya/database';
 
 @ApiTags('Logistics Fleet & Dispatch')
 @Controller('logistics')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.LOGISTICS, Role.ADMIN, Role.SUPER_ADMIN)
+@ApiBearerAuth()
 export class LogisticsController {
   constructor(private readonly logisticsService: LogisticsService) {}
 

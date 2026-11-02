@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { prisma } from '@ethio-gebaya/database';
 import { UpdateShipmentStatusDto } from './dto/update-shipment-status.dto';
 
@@ -29,26 +29,41 @@ export class LogisticsService {
     if (!order) {
       throw new NotFoundException(`Shipment order '${orderId}' not found.`);
     }
+    const allowedNextStatuses: Record<string, string[]> = {
+      CONFIRMED: ['SHIPPED'],
+      PROCESSING: ['SHIPPED'],
+      SHIPPED: ['DELIVERED'],
+    };
+    if (!allowedNextStatuses[order.status]?.includes(dto.status)) {
+      throw new BadRequestException(`Shipment cannot move from ${order.status} to ${dto.status}.`);
+    }
 
-    const updatedOrder = await prisma.order.update({
-      where: { id: orderId },
-      data: { status: dto.status as any },
-      include: {
-        buyer: { select: { fullName: true, phoneNumber: true } },
-        address: true,
-      },
+    return prisma.$transaction(async (transaction) => {
+      const updated = await transaction.order.updateMany({
+        where: { id: orderId, status: order.status },
+        data: { status: dto.status },
+      });
+      if (updated.count !== 1) {
+        throw new BadRequestException('Shipment status changed; refresh the queue and try again.');
+      }
+
+      const updatedOrder = await transaction.order.findUnique({
+        where: { id: orderId },
+        include: {
+          buyer: { select: { fullName: true, phoneNumber: true } },
+          address: true,
+        },
+      });
+      await transaction.auditLog.create({
+        data: {
+          action: `LOGISTICS_SHIPMENT_${dto.status}`,
+          resource: `order:${orderId}`,
+          details: { status: dto.status, notes: dto.notes || 'Status updated by courier dispatcher' },
+        },
+      });
+
+      return updatedOrder;
     });
-
-    // Create Audit log entry for tracking delivery lifecycle
-    await prisma.auditLog.create({
-      data: {
-        action: `LOGISTICS_SHIPMENT_${dto.status}`,
-        resource: `order:${orderId}`,
-        details: { status: dto.status, notes: dto.notes || 'Status updated by courier dispatcher' },
-      },
-    });
-
-    return updatedOrder;
   }
 
   async getDeliveryMetrics(): Promise<any> {

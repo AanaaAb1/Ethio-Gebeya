@@ -1,19 +1,20 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { LogisticsService } from './logistics.service';
 import { prisma } from '@ethio-gebaya/database';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 jest.mock('@ethio-gebaya/database', () => ({
   prisma: {
     order: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
-      update: jest.fn(),
+      updateMany: jest.fn(),
       count: jest.fn(),
     },
     auditLog: {
       create: jest.fn(),
     },
+    $transaction: jest.fn(),
   },
 }));
 
@@ -40,8 +41,14 @@ describe('LogisticsService', () => {
 
     it('should update status and record audit log', async () => {
       (prisma.order.findUnique as jest.Mock).mockResolvedValue({ id: 'ord-100', status: 'SHIPPED' });
-      (prisma.order.update as jest.Mock).mockResolvedValue({ id: 'ord-100', status: 'DELIVERED' });
-      (prisma.auditLog.create as jest.Mock).mockResolvedValue({ id: 'audit-1' });
+      const transaction = {
+        order: {
+          updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+          findUnique: jest.fn().mockResolvedValue({ id: 'ord-100', status: 'DELIVERED' }),
+        },
+        auditLog: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
+      };
+      (prisma.$transaction as jest.Mock).mockImplementation((callback) => callback(transaction));
 
       const result = await service.updateShipmentStatus('ord-100', {
         status: 'DELIVERED' as any,
@@ -49,7 +56,16 @@ describe('LogisticsService', () => {
       });
 
       expect(result.status).toBe('DELIVERED');
-      expect(prisma.auditLog.create).toHaveBeenCalled();
+      expect(transaction.auditLog.create).toHaveBeenCalled();
+    });
+
+    it('does not allow a shipment to skip delivery lifecycle steps', async () => {
+      (prisma.order.findUnique as jest.Mock).mockResolvedValue({ id: 'ord-100', status: 'PROCESSING' });
+
+      await expect(
+        service.updateShipmentStatus('ord-100', { status: 'DELIVERED' as any }),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
   });
 });
