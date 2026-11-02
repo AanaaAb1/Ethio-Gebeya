@@ -40,7 +40,7 @@ erDiagram
 ```
 
 ### Key Models Explained:
-1. **User & Roles**: Handled by the `Role` enum (`BUYER`, `SELLER`, `ADMIN`, `LOGISTICS`). Depending on the role, the frontend shows different dashboards.
+1. **User & Roles**: Public registration always creates a `BUYER`. Only administrators can provision sellers; each new seller is paired with a `PENDING_VERIFICATION` store. Admin and seller APIs enforce JWT role checks, and listing/fulfillment operations require an `ACTIVE` store.
 2. **Store vs. Product**: A `Store` acts as a merchant (e.g., "Merkato Hub"). Products belong to Stores. This is what makes the platform a **Multi-Vendor** marketplace.
 3. **Order & OrderItem**: An `Order` tracks the total amount and delivery status (`PROCESSING`, `SHIPPED`, `DELIVERED`). `OrderItem` tracks the specific products purchased.
 
@@ -57,9 +57,11 @@ Every feature has its own folder inside `apps/api/src/modules/`. For example, th
 - **`orders.module.ts`**: Wires the Controller and Service together.
 
 ### Security: Guards & Roles
-To protect sensitive endpoints, the backend uses **Guards**.
+To protect sensitive endpoints, the backend uses **Guards** and a global request throttle.
 - **`JwtAuthGuard`**: Checks if the request header contains a valid JWT (JSON Web Token). If missing or expired, the request is rejected with a `401 Unauthorized`.
-- **`RolesGuard`**: Checks if the authenticated user has the correct role. For example, creating a product requires `@Roles(Role.SELLER, Role.ADMIN)`. If a `BUYER` tries to do this, they get a `403 Forbidden` error.
+- **`RolesGuard`**: Checks that the authenticated user has the required role. Seller product creation uses the seller-scoped API and verifies store ownership; administrative product operations require an admin role.
+
+Public product and store reads expose only active listings. Admin, seller, logistics, user, and buyer-only operations require authenticated roles. Chapa payment verification queries the provider and checks the returned amount/currency before confirming an order; Telebirr must remain unavailable until its official merchant integration is implemented.
 
 ---
 
@@ -75,7 +77,7 @@ Folders inside `src/app/` automatically become routes in the browser:
 
 ### Server Components vs. Client Components
 - **`'use client'`**: Notice that files like `ProductGrid.tsx` and `login/page.tsx` have `'use client'` at the very top. This tells Next.js that these components require browser features (like `useState`, `useEffect`, or clicking buttons).
-- **API Communication**: The frontend talks to the NestJS backend using an Axios client setup in `src/lib/api.ts`. This client uses an **Interceptor**. Every time the frontend makes a request to the backend, the interceptor grabs the JWT token from `localStorage` and automatically attaches it to the request headers.
+- **API Communication**: The frontend uses the shared `fetch` client in `src/lib/api.ts`. It attaches the JWT from browser storage to authenticated requests.
 
 ---
 
@@ -99,9 +101,8 @@ sequenceDiagram
     Payment Gateway (Chapa)-->>API (NestJS): Payment URL
     API (NestJS)-->>Buyer (Next.js): Redirects user to pay
     
-    Payment Gateway (Chapa)->>API (NestJS): Webhook (Payment Success!)
-    API (NestJS)->>DB (Prisma): Update Order to PROCESSING
-    API (NestJS)->>DB (Prisma): Deduct product stock
+    Buyer (Next.js)->>API (NestJS): GET payment verification after provider return
+    API (NestJS)->>DB (Prisma): Confirm order after matching amount and currency
 ```
 
 ## Summary

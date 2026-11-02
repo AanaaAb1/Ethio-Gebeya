@@ -4,6 +4,10 @@ import * as bcrypt from 'bcrypt';
 const prisma = new PrismaClient();
 
 async function main() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Sample data seeding is disabled in production.');
+  }
+
   console.log('🌱 Starting Database Seeding...');
 
   // --- Users ---

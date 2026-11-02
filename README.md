@@ -16,7 +16,7 @@ This project is built using a modern **Monorepo** architecture powered by [Turbo
 ### **2. Backend API (NestJS)**
 - **Location:** `apps/api`
 - **Tech:** NestJS, TypeScript, Jest (for testing).
-- **Purpose:** A highly modular REST API built with NestJS. It contains 12+ custom modules handling all business logic, from JWT Authentication and Role-Based Access Control (RBAC) to complex Order Management and Payment webhooks.
+- **Purpose:** A modular REST API built with NestJS for JWT authentication, role-based access, order management, and payment-provider verification.
 
 ### **3. Database Layer (Prisma & PostgreSQL)**
 - **Location:** `packages/database`
@@ -30,13 +30,13 @@ This project is built using a modern **Monorepo** architecture powered by [Turbo
 | Module | Description |
 | :--- | :--- |
 | **Authentication & RBAC** | JWT-based auth with strict roles (`SUPER_ADMIN`, `ADMIN`, `SELLER`, `BUYER`, `LOGISTICS`). |
-| **Multi-Vendor Ecosystem** | Sellers can apply for a store (KYC verification), manage inventory, update stock levels, and track store-specific revenue. |
+| **Multi-Vendor Ecosystem** | Administrators provision seller accounts and pending stores; only verified, active sellers can manage inventory and fulfillment. |
 | **Product Catalog** | Support for product variants (e.g., sizes, colors), categories, brands, and customer reviews/ratings. |
 | **Orders & Checkout** | End-to-end cart checkout. Buyers can save their delivery addresses and use promotional discount coupons. |
-| **Localized Payments** | Integrations ready for Ethiopian fintech giants **Telebirr** and **Chapa**. |
+| **Localized Payments** | Chapa checkout and server-side verification require valid merchant credentials. Telebirr is disabled until its official merchant integration is configured; unconfigured gateways fail closed. |
 | **Customer Wishlist** | Users can save favorite products to their wishlist for future purchase. |
 | **Logistics Fleet Operations** | A dispatch portal to manage shipments across Sub-Cities and Woredas, transitioning statuses from `PROCESSING` ➔ `SHIPPED` ➔ `DELIVERED`. |
-| **System Governance & Audit** | Secure admin dashboards to approve stores, monitor payouts, and a tamper-proof Audit Log recording system events. |
+| **System Governance & Audit** | Role-protected admin dashboards to provision sellers, approve stores, inspect analytics, and review audit events. |
 
 ---
 
@@ -102,10 +102,11 @@ docker compose up -d
 ```
 
 ### 3. Setup Environment Variables
-Create a `.env` file in the root directory (copy from `.env.example` if available) and ensure you have the `DATABASE_URL` configured:
+Copy `.env.example` to `.env`, configure `DATABASE_URL`, and replace both JWT secret placeholders with different random secrets of at least 32 characters:
 ```env
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/ethio_gebaya?schema=public"
-JWT_SECRET="your-super-secret-key"
+JWT_SECRET="replace-with-a-random-secret-at-least-32-characters"
+JWT_REFRESH_SECRET="replace-with-a-different-random-secret-at-least-32-characters"
 ```
 
 ### 4. Push Schema and Seed Database
@@ -129,7 +130,7 @@ pnpm dev
 
 ---
 
-## ✅ Implemented Customer Commerce Flow (Phase 1)
+## ✅ Implemented Marketplace Workflows
 
 The storefront now uses the NestJS API instead of static page data for the core buyer journey:
 
@@ -138,8 +139,16 @@ The storefront now uses the NestJS API instead of static page data for the core 
 3. Keep cart contents across page reloads in browser storage.
 4. Submit a delivery address and coupon code at checkout.
 5. Create an authenticated order whose prices, stock, discount, delivery fee, and store ownership are revalidated by the API.
-6. Initiate Chapa or Telebirr payment for an order owned by the signed-in buyer.
+6. Initiate payment for an order owned by the signed-in buyer. Chapa is available only when configured; Telebirr remains disabled until its official integration is complete.
 7. View live order history, payment state, item totals, delivery address, and fulfillment progress.
+
+Seller and operations workflows are also connected to the API:
+
+1. Public registration always creates a buyer; seller and administrator roles cannot be selected during registration.
+2. Administrators create seller accounts and pending stores at `/admin/sellers`. The generated initial password is shown once in that session for secure handoff.
+3. Administrators verify or suspend a store. Seller inventory and fulfillment actions remain blocked unless the store is active.
+4. Sellers manage their own products, stock, and order handoff at `/seller/dashboard`.
+5. Logistics and administrator roles manage live shipments at `/logistics/dashboard`; shipment status transitions are validated by the API.
 
 For local seeded data, the buyer demo account is:
 
@@ -148,7 +157,13 @@ Email: buyer1@ethiogebeya.com
 Password: password123
 ```
 
+The local-only seeded administrator is `admin@ethiogebaya.com` with password `password123`. Never use seeded credentials in a deployed environment. Sample-data seeding is blocked when `NODE_ENV=production`.
+
 The browser API base URL is configured with `NEXT_PUBLIC_API_URL`. The default is `http://localhost:4000`.
+
+### Payment and secret configuration
+
+Copy `.env.example` to `.env` for local development and replace both JWT secret placeholders with different random secrets of at least 32 characters. Production startup rejects missing or placeholder JWT secrets. A valid `CHAPA_SECRET_KEY` is required to enable Chapa; Telebirr is intentionally unavailable until its official merchant protocol is implemented and verified. Do not configure production payment credentials from this repository's example values.
 
 ### Verification commands
 
@@ -160,7 +175,7 @@ pnpm --filter @ethio-gebaya/web build
 
 ### Important production note
 
-Phase 1 provides a tested vertical customer-commerce slice, not final production launch certification. Before accepting real payments, complete provider credential setup and signature verification, move refresh-token handling to secure HTTP-only cookies, add reservation/idempotency controls around inventory and payment callbacks, add browser end-to-end tests, and complete seller/admin/logistics UI integration and deployment observability.
+The repository is not production-launch certified. Before accepting real payments, run Chapa sandbox and production verification with merchant credentials, add provider callback/signature handling and payment/order idempotency, add inventory reservation expiry and failed-payment compensation, move browser tokens to secure HTTP-only cookies, add browser end-to-end tests, and configure deployment observability, backups, and operational alerts.
 
 See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for system boundaries and the next production milestones.
 
