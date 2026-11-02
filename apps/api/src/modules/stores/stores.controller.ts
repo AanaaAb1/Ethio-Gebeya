@@ -1,9 +1,10 @@
-import { Controller, Post, Get, Body, Param, UseGuards, Request } from '@nestjs/common';
+import { Controller, Post, Get, Body, Param, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { StoresService } from './stores.service';
 import { CreateStoreDto } from './dto/create-store.dto';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { Role } from '@ethio-gebaya/database';
 
 @ApiTags('Stores & Merchants')
@@ -24,12 +25,11 @@ export class StoresController {
   }
 
   @Post()
-  @UseGuards(RolesGuard)
-  @Roles(Role.SELLER, Role.SUPER_ADMIN)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Create a new merchant store (Sellers / Admins only)' })
-  async create(@Request() req: any, @Body() dto: CreateStoreDto): Promise<any> {
-    // req.user contains JWT Payload (sub = userId)
-    return this.storesService.createStore(req.user?.sub || 'dev-user-id', dto);
+  @ApiOperation({ summary: 'Create a store for an existing seller account (Admins only)' })
+  async create(@Body() dto: CreateStoreDto): Promise<any> {
+    return this.storesService.createStore(dto.ownerId, dto);
   }
 }

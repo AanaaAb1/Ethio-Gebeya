@@ -4,7 +4,6 @@ import { ApiProperty } from '@nestjs/swagger';
 export enum SellerOrderStatus {
   PROCESSING = 'PROCESSING',
   SHIPPED = 'SHIPPED',
-  CANCELLED = 'CANCELLED',
 }
 
 export class UpdateSellerOrderStatusDto {

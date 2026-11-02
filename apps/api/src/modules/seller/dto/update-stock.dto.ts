@@ -1,9 +1,9 @@
-import { IsNumber, Min } from 'class-validator';
+import { IsInt, Min } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class UpdateStockDto {
   @ApiProperty({ example: 100 })
-  @IsNumber()
+  @IsInt()
   @Min(0)
   stock: number;
 }

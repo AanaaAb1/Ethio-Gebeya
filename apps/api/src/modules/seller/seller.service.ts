@@ -10,7 +10,16 @@ export class SellerService {
     const store = await prisma.store.findFirst({
       where: { ownerId },
       include: {
-        products: { select: { id: true, name: true, status: true, rating: true } },
+        products: {
+          select: {
+            id: true,
+            name: true,
+            status: true,
+            rating: true,
+            basePrice: true,
+            variants: { select: { id: true, sku: true, price: true, stock: true } },
+          },
+        },
       },
     });
 
@@ -21,19 +30,23 @@ export class SellerService {
     const orders = await prisma.order.findMany({
       where: { storeId: store.id },
       include: { items: true, buyer: { select: { fullName: true, phoneNumber: true } } },
+      orderBy: { createdAt: 'desc' },
     });
 
-    const totalSales = orders.reduce((acc, curr) => acc + curr.totalAmount, 0);
+    const totalSales = orders
+      .filter((order) => order.status === 'DELIVERED')
+      .reduce((acc, curr) => acc + curr.totalAmount, 0);
     const completedOrders = orders.filter((o) => o.status === 'DELIVERED').length;
     const pendingOrders = orders.filter((o) => o.status === 'PENDING' || o.status === 'PROCESSING').length;
 
     return {
       store,
+      storeStatus: store.status,
       metrics: {
         totalRevenueETB: totalSales,
         completedOrders,
         pendingOrders,
-        activeListingsCount: store.products.length,
+        activeListingsCount: store.products.filter((product) => product.status === 'ACTIVE').length,
         rating: store.rating,
       },
       recentOrders: orders.slice(0, 10),
@@ -47,6 +60,12 @@ export class SellerService {
 
     if (!store) {
       throw new ForbiddenException('User must own a store to add products.');
+    }
+    if (store.status !== 'ACTIVE') {
+      throw new ForbiddenException('Store must be verified and active before managing products.');
+    }
+    if (dto.salePrice !== undefined && dto.salePrice >= dto.basePrice) {
+      throw new BadRequestException('Sale price must be lower than the base price.');
     }
 
     const product = await prisma.product.create({
@@ -82,6 +101,9 @@ export class SellerService {
 
     if (!store) {
       throw new ForbiddenException('User does not own a merchant store.');
+    }
+    if (store.status !== 'ACTIVE') {
+      throw new ForbiddenException('Store must be verified and active before managing inventory.');
     }
 
     const product = await prisma.product.findFirst({
@@ -119,6 +141,9 @@ export class SellerService {
     if (!store) {
       throw new ForbiddenException('User does not own a merchant store.');
     }
+    if (store.status !== 'ACTIVE') {
+      throw new ForbiddenException('Store must be verified and active before fulfilling orders.');
+    }
 
     const order = await prisma.order.findFirst({
       where: { id: orderId, storeId: store.id },
@@ -128,9 +153,17 @@ export class SellerService {
       throw new NotFoundException('Order not found for this merchant store.');
     }
 
+    const allowedNextStatuses: Record<string, string[]> = {
+      CONFIRMED: ['PROCESSING'],
+      PROCESSING: ['SHIPPED'],
+    };
+    if (!allowedNextStatuses[order.status]?.includes(dto.status)) {
+      throw new BadRequestException(`Seller cannot move an order from ${order.status} to ${dto.status}.`);
+    }
+
     const updatedOrder = await prisma.order.update({
       where: { id: orderId },
-      data: { status: dto.status as any },
+      data: { status: dto.status },
     });
 
     return updatedOrder;

@@ -2,6 +2,11 @@ import { IsNotEmpty, IsString, IsOptional, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateStoreDto {
+  @ApiProperty({ example: 'seller-user-id', description: 'Existing seller account that owns this store' })
+  @IsString()
+  @IsNotEmpty()
+  ownerId: string;
+
   @ApiProperty({ example: 'Merkato Fashion Hub', description: 'Store name' })
   @IsString()
   @IsNotEmpty()
