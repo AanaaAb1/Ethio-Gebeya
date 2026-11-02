@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEnum, IsNotEmpty, IsString, IsUrl } from 'class-validator';
+import { IsIn, IsNotEmpty, IsString, IsUrl } from 'class-validator';
 import { PaymentMethod } from '@ethio-gebaya/database';
 
 export class InitiatePaymentDto {
@@ -9,7 +9,7 @@ export class InitiatePaymentDto {
   orderId: string;
 
   @ApiProperty({ enum: [PaymentMethod.TELEBIRR, PaymentMethod.CHAPA] })
-  @IsEnum(PaymentMethod)
+  @IsIn([PaymentMethod.CHAPA, PaymentMethod.TELEBIRR])
   provider: PaymentMethod;
 
   @ApiProperty({ example: 'http://localhost:3000/orders/order-uuid' })

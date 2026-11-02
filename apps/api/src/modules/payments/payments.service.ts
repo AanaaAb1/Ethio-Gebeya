@@ -23,7 +23,20 @@ export class PaymentsService {
     this.providers.set(provider.providerName.toUpperCase(), provider);
   }
 
+  getProviderAvailability() {
+    const chapaSecret = process.env.CHAPA_SECRET_KEY;
+    return {
+      CHAPA: Boolean(chapaSecret && chapaSecret.length >= 32 && !/placeholder/i.test(chapaSecret)),
+      TELEBIRR: false,
+    };
+  }
+
   async initiate(buyerId: string, dto: InitiatePaymentDto): Promise<PaymentInitiationResult> {
+    const allowedReturnOrigin = new URL(process.env.WEB_URL || 'http://localhost:3000').origin;
+    if (new URL(dto.returnUrl).origin !== allowedReturnOrigin) {
+      throw new BadRequestException('Payment return URL must belong to this marketplace');
+    }
+
     const provider = this.providers.get(dto.provider.toUpperCase());
     if (!provider) {
       throw new BadRequestException(`Unsupported payment provider '${dto.provider}'`);
@@ -35,8 +48,14 @@ export class PaymentsService {
     });
     if (!order) throw new NotFoundException('Order not found');
     if (order.buyerId !== buyerId) throw new ForbiddenException('You cannot pay for this order');
+    if (order.status === 'CANCELLED' || order.status === 'REFUNDED') {
+      throw new BadRequestException('This order is not eligible for payment');
+    }
     if (order.payments.some((payment) => payment.status === 'SUCCESSFUL')) {
       throw new BadRequestException('This order has already been paid');
+    }
+    if (order.payments.some((payment) => payment.status === 'PENDING' || payment.status === 'PROCESSING')) {
+      throw new BadRequestException('A payment is already in progress for this order');
     }
 
     const providerDto: ProviderPaymentDto = {
@@ -65,31 +84,52 @@ export class PaymentsService {
     return result;
   }
 
-  async verify(transactionRef: string, providerName: string) {
+  async verify(
+    transactionRef: string,
+    providerName: string,
+    actor: { sub: string; role: string },
+  ) {
+    const payment = await prisma.payment.findUnique({
+      where: { transactionRef },
+      include: { order: { select: { buyerId: true } } },
+    });
+    if (!payment) throw new NotFoundException('Payment transaction not found');
+    const isAdmin = actor.role === 'ADMIN' || actor.role === 'SUPER_ADMIN';
+    if (payment.order.buyerId !== actor.sub && !isAdmin) {
+      throw new ForbiddenException('You cannot verify this payment');
+    }
+    if (payment.provider !== providerName.toUpperCase()) {
+      throw new BadRequestException('Payment provider does not match this transaction');
+    }
+
     const provider = this.providers.get(providerName.toUpperCase());
     if (!provider) {
       throw new BadRequestException(`Unsupported payment provider '${providerName}'`);
     }
 
     const verificationResult = await provider.verifyPayment(transactionRef);
-
-    // Update payment record in database
-    const payment = await prisma.payment.findUnique({ where: { transactionRef } });
-    if (!payment) throw new NotFoundException('Payment transaction not found');
+    const isAmountValid = verificationResult.amount === payment.amount;
+    const isCurrencyValid = verificationResult.currency?.toUpperCase() === 'ETB';
+    const isSuccessful =
+      verificationResult.status === 'SUCCESSFUL' && isAmountValid && isCurrencyValid;
 
     await prisma.$transaction([
       prisma.payment.update({
         where: { transactionRef },
         data: {
-          status: verificationResult.status === 'SUCCESSFUL' ? 'SUCCESSFUL' : 'FAILED',
+          status: isSuccessful ? 'SUCCESSFUL' : 'FAILED',
           gatewayResponse: verificationResult.rawResponse,
         },
       }),
-      ...(verificationResult.status === 'SUCCESSFUL'
+      ...(isSuccessful
         ? [prisma.order.update({ where: { id: payment.orderId }, data: { status: 'CONFIRMED' } })]
         : []),
     ]);
 
-    return verificationResult;
+    return {
+      transactionRef,
+      provider: payment.provider,
+      status: isSuccessful ? 'SUCCESSFUL' : 'FAILED',
+    };
   }
 }

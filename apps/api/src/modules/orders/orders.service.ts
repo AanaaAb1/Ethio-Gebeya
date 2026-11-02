@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
-import { prisma } from '@ethio-gebaya/database';
+import { prisma, Prisma } from '@ethio-gebaya/database';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { UpdateOrderStatusDto } from './dto/update-order-status.dto';
 
@@ -22,7 +22,11 @@ export class OrdersService {
     });
 
     const products = await prisma.product.findMany({
-      where: { id: { in: normalizedItems.map((item) => item.productId) }, status: 'ACTIVE' },
+      where: {
+        id: { in: normalizedItems.map((item) => item.productId) },
+        status: 'ACTIVE',
+        store: { status: 'ACTIVE' },
+      },
       include: { variants: true },
     });
 
@@ -57,7 +61,6 @@ export class OrdersService {
 
     const subtotal = pricedItems.reduce((sum, item) => sum + item.totalPrice, 0);
     const shippingFee = dto.address.region.toLowerCase().includes('addis') ? 150 : 350;
-    const totalAmount = subtotal + shippingFee;
     const orderNumber = `EG-ORD-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`;
 
     return prisma.$transaction(async (tx) => {
@@ -73,6 +76,11 @@ export class OrdersService {
         }
       }
 
+      const discountAmount = dto.couponCode
+        ? await this.consumeCoupon(tx, dto.couponCode, subtotal)
+        : 0;
+      const totalAmount = Math.max(0, subtotal - discountAmount) + shippingFee;
+
       const address = await tx.address.create({
         data: { userId: buyerId, ...dto.address },
       });
@@ -85,6 +93,7 @@ export class OrdersService {
           addressId: address.id,
           subtotal,
           shippingFee,
+          discountAmount,
           totalAmount,
           deliveryType: dto.deliveryType || 'STANDARD_HOME_DELIVERY',
           status: dto.paymentMethod === 'CASH_ON_DELIVERY' ? 'CONFIRMED' : 'PENDING',
@@ -98,6 +107,45 @@ export class OrdersService {
         },
       });
     });
+  }
+
+  private async consumeCoupon(
+    transaction: Prisma.TransactionClient,
+    code: string,
+    subtotal: number,
+  ): Promise<number> {
+    const normalizedCode = code.trim().toUpperCase();
+    const coupon = await transaction.coupon.findUnique({ where: { code: normalizedCode } });
+    const now = new Date();
+
+    if (!coupon || !coupon.isActive || now < coupon.validFrom || now > coupon.validUntil) {
+      throw new BadRequestException('Coupon code is invalid, inactive, or expired');
+    }
+    if (coupon.timesUsed >= coupon.usageLimit) {
+      throw new BadRequestException('Coupon usage limit reached');
+    }
+    if (subtotal < coupon.minOrderAmt) {
+      throw new BadRequestException(`Minimum order amount of ${coupon.minOrderAmt} ETB required`);
+    }
+
+    const discountAmount = coupon.discountPct
+      ? (subtotal * coupon.discountPct) / 100
+      : Math.min(coupon.discountFlat ?? 0, subtotal);
+    const claimed = await transaction.coupon.updateMany({
+      where: {
+        id: coupon.id,
+        isActive: true,
+        timesUsed: { lt: coupon.usageLimit },
+        validFrom: { lte: now },
+        validUntil: { gte: now },
+      },
+      data: { timesUsed: { increment: 1 } },
+    });
+    if (claimed.count !== 1) {
+      throw new BadRequestException('Coupon usage limit reached');
+    }
+
+    return discountAmount;
   }
 
   async findUserOrders(buyerId: string): Promise<any> {

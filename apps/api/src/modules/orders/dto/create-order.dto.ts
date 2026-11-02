@@ -4,6 +4,8 @@ import {
   IsNumber,
   IsOptional,
   IsArray,
+  IsIn,
+  IsInt,
   IsEnum,
   Min,
   ValidateNested,
@@ -25,6 +27,7 @@ export class OrderItemInputDto {
 
   @ApiProperty({ example: 2 })
   @IsNumber()
+  @IsInt()
   @Min(1)
   quantity: number;
 }
@@ -73,9 +76,14 @@ export class CreateOrderDto {
   @Type(() => EthiopianAddressDto)
   address: EthiopianAddressDto;
 
-  @ApiProperty({ enum: PaymentMethod, example: PaymentMethod.TELEBIRR })
-  @IsEnum(PaymentMethod)
+  @ApiProperty({ enum: [PaymentMethod.CHAPA, PaymentMethod.TELEBIRR, PaymentMethod.CASH_ON_DELIVERY] })
+  @IsIn([PaymentMethod.CHAPA, PaymentMethod.TELEBIRR, PaymentMethod.CASH_ON_DELIVERY])
   paymentMethod: PaymentMethod;
+
+  @ApiProperty({ required: false, example: 'ETHIO2026' })
+  @IsOptional()
+  @IsString()
+  couponCode?: string;
 
   @ApiProperty({ enum: DeliveryType, default: DeliveryType.STANDARD_HOME_DELIVERY })
   @IsOptional()

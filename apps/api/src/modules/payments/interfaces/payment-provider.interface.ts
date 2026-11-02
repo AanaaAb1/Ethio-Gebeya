@@ -3,5 +3,10 @@ import { InitiatePaymentDto, PaymentInitiationResult } from '@ethio-gebaya/share
 export interface IPaymentProvider {
   readonly providerName: string;
   initiatePayment(dto: InitiatePaymentDto): Promise<PaymentInitiationResult>;
-  verifyPayment(transactionRef: string): Promise<{ status: string; rawResponse: any }>;
+  verifyPayment(transactionRef: string): Promise<{
+    status: string;
+    amount?: number;
+    currency?: string;
+    rawResponse: any;
+  }>;
 }
