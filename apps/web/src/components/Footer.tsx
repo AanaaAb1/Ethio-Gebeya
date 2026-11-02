@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 
 export default function Footer() {
   return (
@@ -32,10 +33,9 @@ export default function Footer() {
         <div>
           <h4 className="font-bold text-white mb-3 text-sm">For Merchants</h4>
           <ul className="space-y-2">
-            <li><a href="#seller-onboarding" className="hover:text-ethio-accent transition-colors">Open Storefront</a></li>
-            <li><a href="#" className="hover:text-ethio-accent transition-colors">Seller Handbook</a></li>
-            <li><a href="#" className="hover:text-ethio-accent transition-colors">Logistics & Warehousing</a></li>
-            <li><a href="#" className="hover:text-ethio-accent transition-colors">Merchant Payout Policy</a></li>
+            <li><Link href="/login" className="hover:text-ethio-accent transition-colors">Seller sign in</Link></li>
+            <li><Link href="/admin/sellers" className="hover:text-ethio-accent transition-colors">Seller verification</Link></li>
+            <li><Link href="/logistics/dashboard" className="hover:text-ethio-accent transition-colors">Logistics portal</Link></li>
           </ul>
         </div>
 
@@ -54,11 +54,9 @@ export default function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pt-6 border-t border-white/5 flex flex-col sm:flex-row justify-between items-center gap-4 text-[11px] text-slate-500">
         <div>© 2026 Ethio Gebeya Platform. All rights reserved. Addis Ababa, Ethiopia.</div>
         <div className="flex items-center gap-4">
-          <span>Telebirr Integrated</span>
+          <span>Chapa when configured</span>
           <span>•</span>
-          <span>Chapa Verified</span>
-          <span>•</span>
-          <span>OWASP Secure</span>
+          <span>Telebirr not yet available</span>
         </div>
       </div>
     </footer>

@@ -16,8 +16,15 @@ export default function LoginPage() {
     event.preventDefault(); setLoading(true); setError('');
     try {
       const user = await login(email, password);
-      const fallback = user.role === 'SELLER' ? '/seller/dashboard' : user.role.includes('ADMIN') ? '/admin/dashboard' : '/customer/dashboard';
-      const next = new URLSearchParams(window.location.search).get('next');
+      const fallback = user.role === 'SELLER'
+        ? '/seller/dashboard'
+        : user.role === 'LOGISTICS'
+          ? '/logistics/dashboard'
+          : user.role.includes('ADMIN')
+            ? '/admin/dashboard'
+            : '/customer/dashboard';
+      const requestedNext = new URLSearchParams(window.location.search).get('next');
+      const next = requestedNext?.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : null;
       router.push(next || fallback);
     } catch (error: any) { setError(error.message || 'Invalid credentials'); } finally { setLoading(false); }
   }

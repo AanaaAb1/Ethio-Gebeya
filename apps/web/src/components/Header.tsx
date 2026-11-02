@@ -1,21 +1,29 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ShoppingBag, Search, Store, User, Globe, Menu, X, ShieldCheck } from 'lucide-react';
+import { ShoppingBag, Search, Store, User, Menu, X, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useCommerce } from '@/context/CommerceContext';
 
 export default function Header() {
   const { user, cartCount, logout } = useCommerce();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [lang, setLang] = useState<'EN' | 'AM' | 'OM'>('EN');
+  const dashboardHref = !user
+    ? '/login'
+    : user.role === 'SELLER'
+      ? '/seller/dashboard'
+      : user.role === 'LOGISTICS'
+        ? '/logistics/dashboard'
+        : user.role.includes('ADMIN')
+          ? '/admin/dashboard'
+          : '/customer/dashboard';
 
   return (
     <header className="sticky top-0 z-50 glass-panel border-b border-white/10">
       {/* Top Banner */}
       <div className="bg-gradient-to-r from-ethio-emerald/20 via-ethio-amber/10 to-ethio-emerald/20 px-4 py-1.5 text-xs text-center border-b border-white/5 flex items-center justify-center gap-2">
         <ShieldCheck className="w-3.5 h-3.5 text-ethio-accent" />
-        <span>Ethiopia's Premier Verified Multi-Vendor Marketplace • Fast Delivery across Addis Ababa & Regions</span>
+        <span>Verified local merchants • Ethiopian delivery tracking</span>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
@@ -35,36 +43,28 @@ export default function Header() {
         </div>
 
         {/* Global Search Bar */}
-        <div className="hidden md:flex flex-1 max-w-xl relative">
+        <form action="/" method="get" className="hidden md:flex flex-1 max-w-xl relative">
           <input
             type="text"
+            name="search"
             placeholder="Search Ethiopian coffee, Habesha Kemis, electronics, Merkato stores..."
             className="w-full bg-slate-900/80 border border-slate-700/80 rounded-full py-2 pl-4 pr-10 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-ethio-accent focus:ring-1 focus:ring-ethio-accent transition-all"
           />
-          <button className="absolute right-1.5 top-1.5 p-1.5 bg-ethio-accent hover:bg-emerald-600 rounded-full text-white transition-colors">
+          <button type="submit" className="absolute right-1.5 top-1.5 p-1.5 bg-ethio-accent hover:bg-emerald-600 rounded-full text-white transition-colors" aria-label="Search products">
             <Search className="w-4 h-4" />
           </button>
-        </div>
+        </form>
 
         {/* Actions & Navigation */}
         <div className="hidden sm:flex items-center gap-4 text-sm font-medium">
-          {/* Language Switcher */}
-          <button 
-            onClick={() => setLang(lang === 'EN' ? 'AM' : lang === 'AM' ? 'OM' : 'EN')}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700 text-slate-300 transition-colors text-xs"
-          >
-            <Globe className="w-3.5 h-3.5 text-ethio-accent" />
-            <span>{lang === 'EN' ? 'English' : lang === 'AM' ? 'አማርኛ' : 'Afaan Oromoo'}</span>
-          </button>
-
           {/* Become Seller CTA */}
-          <a
-            href="#seller-onboarding"
+          <Link
+            href={user?.role === 'SELLER' ? '/seller/dashboard' : '/login'}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white font-medium text-xs shadow-md transition-all border border-emerald-400/30"
           >
             <Store className="w-4 h-4" />
-            <span>Sell on Gebaya</span>
-          </a>
+            <span>{user?.role === 'SELLER' ? 'Seller portal' : 'Seller sign in'}</span>
+          </Link>
 
           {/* Cart Icon */}
           <Link href="/checkout" className="relative p-2 text-slate-300 hover:text-white transition-colors">
@@ -73,7 +73,7 @@ export default function Header() {
           </Link>
 
           {/* User Account */}
-          <Link href={user ? '/customer/dashboard' : '/login'} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-white border border-slate-700 text-xs transition-colors">
+          <Link href={dashboardHref} className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-white border border-slate-700 text-xs transition-colors">
             <User className="w-4 h-4 text-ethio-accent" />
             <span>{user ? user.fullName.split(' ')[0] : 'Sign In'}</span>
           </Link>
@@ -88,6 +88,12 @@ export default function Header() {
           {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
       </div>
+      {mobileMenuOpen && <nav className="space-y-3 border-t border-white/10 px-4 py-4 text-sm sm:hidden">
+        <Link href="/" onClick={() => setMobileMenuOpen(false)} className="block text-slate-200">Marketplace</Link>
+        <Link href="/checkout" onClick={() => setMobileMenuOpen(false)} className="block text-slate-200">Cart ({cartCount})</Link>
+        <Link href={dashboardHref} onClick={() => setMobileMenuOpen(false)} className="block text-slate-200">{user ? 'My dashboard' : 'Sign in'}</Link>
+        {user && <button onClick={() => { logout(); setMobileMenuOpen(false); }} className="text-red-300">Sign out</button>}
+      </nav>}
     </header>
   );
 }

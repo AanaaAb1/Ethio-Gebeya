@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { ArrowRight, Shield, Zap, Sparkles, CheckCircle2 } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react';
 
 export default function HeroBanner() {
   return (
@@ -28,22 +29,22 @@ export default function HeroBanner() {
             </h1>
 
             <p className="text-slate-300 text-base sm:text-lg max-w-2xl leading-relaxed">
-              Connect directly with verified local merchants, traditional artisans in Merkato, and top Ethiopian brands. Instant payments with <span className="text-amber-300 font-semibold">Telebirr</span> & <span className="text-emerald-400 font-semibold">Chapa</span>, with fast door-to-door delivery.
+              Shop from administrator-verified Ethiopian merchants, check out with Chapa where configured, and follow your delivery from order to doorstep.
             </p>
 
             {/* Feature badges */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
               <div className="flex items-center gap-2 text-xs text-slate-300 glass-card px-3 py-2 rounded-lg">
                 <CheckCircle2 className="w-4 h-4 text-ethio-accent flex-shrink-0" />
-                <span>Instant Telebirr Pay</span>
+                <span>Approved local sellers</span>
               </div>
               <div className="flex items-center gap-2 text-xs text-slate-300 glass-card px-3 py-2 rounded-lg">
                 <CheckCircle2 className="w-4 h-4 text-ethio-accent flex-shrink-0" />
-                <span>Chapa Card Gateway</span>
+                <span>Chapa when configured</span>
               </div>
               <div className="flex items-center gap-2 text-xs text-slate-300 glass-card px-3 py-2 rounded-lg">
                 <CheckCircle2 className="w-4 h-4 text-ethio-accent flex-shrink-0" />
-                <span>Sub-city Delivery</span>
+                <span>Order delivery tracking</span>
               </div>
             </div>
 
@@ -57,12 +58,12 @@ export default function HeroBanner() {
                 <ArrowRight className="w-4 h-4" />
               </a>
 
-              <a
-                href="#seller-onboarding"
+              <Link
+                href="/login"
                 className="px-6 py-3.5 rounded-xl glass-panel hover:bg-slate-800/80 text-white font-semibold text-sm border border-slate-700 transition-all"
               >
-                Open Merchant Store
-              </a>
+                Seller sign in
+              </Link>
             </div>
           </div>
 
@@ -71,47 +72,25 @@ export default function HeroBanner() {
             <div className="glass-panel p-6 rounded-3xl border border-white/10 shadow-2xl space-y-6 relative overflow-hidden">
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
                 <div>
-                  <h3 className="font-bold text-white text-lg">Live Marketplace Activity</h3>
-                  <p className="text-xs text-slate-400">Addis Ababa & Regional Hubs</p>
+                  <h3 className="font-bold text-white text-lg">Shop with confidence</h3>
+                  <p className="text-xs text-slate-400">Clear seller, stock, and delivery status</p>
                 </div>
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-semibold">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  Live Sync
+                  Verified stores
                 </span>
               </div>
 
-              {/* Sample Merchant Showcase Card */}
-              <div className="bg-slate-900/60 p-4 rounded-2xl border border-slate-800 space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-400">Merchant Store</span>
-                  <span className="text-amber-400 font-semibold">★ 4.9 (128 reviews)</span>
-                </div>
-                <div className="font-semibold text-white">Yirgacheffe Special Reserve Coffee (1KG)</div>
-                <div className="flex items-center justify-between pt-1">
-                  <div>
-                    <span className="text-xs text-slate-400 block">Price</span>
-                    <span className="text-xl font-extrabold text-ethio-accent">1,250 ETB</span>
+              <div className="space-y-3">
+                {[
+                  'Seller accounts are created and verified by administrators.',
+                  'Prices and available stock are checked again at checkout.',
+                  'Order status and delivery details are available to the buyer.',
+                ].map((item) => (
+                  <div key={item} className="flex items-start gap-3 rounded-xl border border-white/5 bg-slate-900/60 p-4 text-sm text-slate-300">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-ethio-accent" />
+                    <span>{item}</span>
                   </div>
-                  <button className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-colors">
-                    Buy with Telebirr
-                  </button>
-                </div>
-              </div>
-
-              {/* Stats Bar */}
-              <div className="grid grid-cols-3 gap-2 text-center pt-2">
-                <div className="glass-card p-3 rounded-xl">
-                  <div className="text-lg font-bold text-white">1,500+</div>
-                  <div className="text-[11px] text-slate-400">Active Stores</div>
-                </div>
-                <div className="glass-card p-3 rounded-xl">
-                  <div className="text-lg font-bold text-emerald-400">99.8%</div>
-                  <div className="text-[11px] text-slate-400">Payout Rate</div>
-                </div>
-                <div className="glass-card p-3 rounded-xl">
-                  <div className="text-lg font-bold text-amber-400">&lt; 24 Hrs</div>
-                  <div className="text-[11px] text-slate-400">Addis Delivery</div>
-                </div>
+                ))}
               </div>
 
             </div>

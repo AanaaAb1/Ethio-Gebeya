@@ -27,7 +27,7 @@ export function CommerceProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { localStorage.setItem(CART_KEY, JSON.stringify(cart)); }, [cart]);
   const saveSession = useCallback((session: AuthSession) => { localStorage.setItem('eg_access_token', session.accessToken); localStorage.setItem('eg_refresh_token', session.refreshToken); setUser(session.user); return session.user; }, []);
   const login = useCallback(async (email: string, password: string) => saveSession(await api.login({ email, password })), [saveSession]);
-  const register = useCallback(async (input: { fullName: string; email: string; phoneNumber?: string; password: string }) => saveSession(await api.register({ ...input, role: 'BUYER' })), [saveSession]);
+  const register = useCallback(async (input: { fullName: string; email: string; phoneNumber?: string; password: string }) => saveSession(await api.register(input)), [saveSession]);
   const logout = useCallback(() => { localStorage.removeItem('eg_access_token'); localStorage.removeItem('eg_refresh_token'); setUser(null); }, []);
   const addToCart = useCallback((product: Product, variant?: ProductVariant, quantity = 1) => setCart((items) => {
     const found = items.findIndex((item) => item.product.id === product.id && item.variant?.id === variant?.id);

@@ -1,213 +1,138 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Truck, MapPin, Package, CheckCircle2, Clock, ShieldAlert, ArrowRight, User, Phone } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-
-const INITIAL_SHIPMENTS = [
-  {
-    id: 'ord-883921',
-    orderNumber: 'EG-ORD-883921',
-    buyerName: 'Abebe Bikila',
-    phoneNumber: '+251 911 234 567',
-    region: 'Addis Ababa',
-    subCity: 'Bole',
-    woreda: 'Woreda 03',
-    landmark: 'Behind Friendship City Center, House No. 402',
-    deliveryType: 'EXPRESS_SAMEDAY',
-    itemsCount: 3,
-    totalAmount: 9000,
-    status: 'SHIPPED',
-    courierName: 'Kaleb Tadesse (Rider #14)',
-  },
-  {
-    id: 'ord-992104',
-    orderNumber: 'EG-ORD-992104',
-    buyerName: 'Tigist Alemu',
-    phoneNumber: '+251 922 456 789',
-    region: 'Addis Ababa',
-    subCity: 'Kirkos',
-    woreda: 'Woreda 05',
-    landmark: 'Near Mexico Square, Commercial Bank Tower',
-    deliveryType: 'STANDARD_HOME_DELIVERY',
-    itemsCount: 1,
-    totalAmount: 4900,
-    status: 'PROCESSING',
-    courierName: 'Unassigned',
-  },
-  {
-    id: 'ord-551122',
-    orderNumber: 'EG-ORD-551122',
-    buyerName: 'Mulugeta Tesfaye',
-    phoneNumber: '+251 933 112 233',
-    region: 'Addis Ababa',
-    subCity: 'Yeka',
-    woreda: 'Woreda 08',
-    landmark: 'Megenagna Roundabout, Mada Plaza',
-    deliveryType: 'STANDARD_HOME_DELIVERY',
-    itemsCount: 2,
-    totalAmount: 3450,
-    status: 'DELIVERED',
-    courierName: 'Dawit Solomon (Rider #07)',
-  },
-];
+import { useRouter } from 'next/navigation';
+import { AlertCircle, CheckCircle, Loader2, MapPin, Package, Phone, Truck } from 'lucide-react';
+import { LogisticsMetrics, LogisticsShipment, api } from '@/lib/api';
+import { useCommerce } from '@/context/CommerceContext';
+import { formatMoney } from '@/lib/format';
 
 export default function LogisticsDashboardPage() {
-  const [shipments, setShipments] = useState(INITIAL_SHIPMENTS);
+  const { user, loadingSession } = useCommerce();
+  const router = useRouter();
+  const [shipments, setShipments] = useState<LogisticsShipment[]>([]);
+  const [metrics, setMetrics] = useState<LogisticsMetrics | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
 
-  const handleUpdateStatus = (id: string, newStatus: string) => {
-    setShipments((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, status: newStatus } : item))
-    );
-  };
+  const loadData = useCallback(async () => {
+    const [nextShipments, nextMetrics] = await Promise.all([
+      api.logisticsShipments(),
+      api.logisticsMetrics(),
+    ]);
+    setShipments(nextShipments);
+    setMetrics(nextMetrics);
+  }, []);
+
+  useEffect(() => {
+    if (loadingSession) return;
+    if (!user) {
+      router.replace('/login?next=/logistics/dashboard');
+      return;
+    }
+    if (!['LOGISTICS', 'ADMIN', 'SUPER_ADMIN'].includes(user.role)) {
+      router.replace('/');
+      return;
+    }
+
+    let active = true;
+    Promise.all([api.logisticsShipments(), api.logisticsMetrics()])
+      .then(([nextShipments, nextMetrics]) => {
+        if (!active) return;
+        setShipments(nextShipments);
+        setMetrics(nextMetrics);
+      })
+      .catch((requestError: Error) => {
+        if (active) setError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [loadingSession, router, user]);
+
+  async function changeStatus(orderId: string, status: 'SHIPPED' | 'DELIVERED') {
+    setError('');
+    setNotice('');
+    try {
+      await api.updateShipmentStatus(orderId, status);
+      await loadData();
+      setNotice(`Shipment updated to ${status.toLowerCase()}.`);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Could not update shipment.');
+    }
+  }
+
+  if (loadingSession || loading || !user || !['LOGISTICS', 'ADMIN', 'SUPER_ADMIN'].includes(user.role)) {
+    return <main className="flex min-h-screen items-center justify-center text-slate-300"><Loader2 className="mr-2 h-5 w-5 animate-spin" />Loading logistics dashboard...</main>;
+  }
 
   return (
-    <div className="min-h-screen bg-ethio-dark text-slate-100 py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-8">
-        
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 glass-panel p-6 rounded-2xl border border-white/10">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center font-black text-2xl text-white shadow-lg">
-              <Truck className="w-7 h-7" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-extrabold text-white">Logistics & Courier Fleet Dispatch</h1>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-xs font-bold border border-blue-500/30">
-                  Addis Ababa Hub #1
-                </span>
-              </div>
-              <p className="text-xs text-slate-400">Manage last-mile Ethiopian door-to-door deliveries and status transitions</p>
-            </div>
+    <main className="min-h-screen bg-ethio-dark px-4 py-10 text-slate-100 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-8">
+        <header className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="flex items-center gap-2 text-xs uppercase tracking-wide text-slate-400"><Truck className="h-4 w-4" />Fleet operations</p>
+            <h1 className="mt-2 text-2xl font-extrabold text-white">Logistics & dispatch</h1>
+            <p className="mt-1 text-sm text-slate-400">Live shipments and delivery addresses from marketplace orders.</p>
           </div>
-          <Link
-            href="/"
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs rounded-xl flex items-center gap-2 transition"
-          >
-            Marketplace Home
-          </Link>
-        </div>
+          <Link href="/" className="rounded-xl border border-white/10 px-4 py-2 text-center text-sm hover:bg-white/5">Marketplace home</Link>
+        </header>
 
-        {/* Metrics Overview */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-          <div className="glass-card p-5 rounded-2xl border border-white/5 space-y-1">
-            <span className="text-xs text-slate-400 font-medium">Pending Pickup</span>
-            <div className="text-2xl font-extrabold text-amber-400">
-              {shipments.filter((s) => s.status === 'PROCESSING').length}
-            </div>
-            <p className="text-[11px] text-slate-400">Ready at seller warehouse</p>
-          </div>
-          <div className="glass-card p-5 rounded-2xl border border-white/5 space-y-1">
-            <span className="text-xs text-slate-400 font-medium">In Transit</span>
-            <div className="text-2xl font-extrabold text-blue-400">
-              {shipments.filter((s) => s.status === 'SHIPPED').length}
-            </div>
-            <p className="text-[11px] text-slate-400">Out with courier riders</p>
-          </div>
-          <div className="glass-card p-5 rounded-2xl border border-white/5 space-y-1">
-            <span className="text-xs text-slate-400 font-medium">Delivered Today</span>
-            <div className="text-2xl font-extrabold text-emerald-400">
-              {shipments.filter((s) => s.status === 'DELIVERED').length}
-            </div>
-            <p className="text-[11px] text-slate-400">Successful customer handoffs</p>
-          </div>
-          <div className="glass-card p-5 rounded-2xl border border-white/5 space-y-1">
-            <span className="text-xs text-slate-400 font-medium">Fleet Success Rate</span>
-            <div className="text-2xl font-extrabold text-ethio-accent">98.4%</div>
-            <p className="text-[11px] text-slate-400">On-time delivery performance</p>
-          </div>
-        </div>
+        {error && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-200"><AlertCircle className="mr-2 inline h-4 w-4" />{error}</div>}
+        {notice && <div role="status" className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200"><CheckCircle className="mr-2 inline h-4 w-4" />{notice}</div>}
 
-        {/* Active Shipments Queue */}
-        <div className="space-y-4">
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Package className="w-6 h-6 text-ethio-accent" /> Active Delivery Dispatch Queue
-          </h2>
-
-          <div className="grid grid-cols-1 gap-4">
-            {shipments.map((shipment) => (
-              <div
-                key={shipment.id}
-                className="glass-panel p-6 rounded-2xl border border-white/10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6"
-              >
-                <div className="space-y-2 max-w-xl">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-bold text-white text-base">{shipment.orderNumber}</span>
-                    <span className="px-2.5 py-0.5 rounded-md bg-slate-800 text-slate-300 text-xs font-mono border border-white/10">
-                      {shipment.deliveryType}
-                    </span>
-                    {shipment.status === 'PROCESSING' && (
-                      <span className="px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-xs font-bold border border-amber-500/30">
-                        PROCESSING
-                      </span>
-                    )}
-                    {shipment.status === 'SHIPPED' && (
-                      <span className="px-2.5 py-0.5 rounded-md bg-blue-500/20 text-blue-300 text-xs font-bold border border-blue-500/30">
-                        IN TRANSIT
-                      </span>
-                    )}
-                    {shipment.status === 'DELIVERED' && (
-                      <span className="px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-xs font-bold border border-emerald-500/30">
-                        DELIVERED
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4 text-xs text-slate-300">
-                    <span className="flex items-center gap-1">
-                      <User className="w-3.5 h-3.5 text-slate-400" /> {shipment.buyerName}
-                    </span>
-                    <span className="flex items-center gap-1 font-mono text-ethio-gold">
-                      <Phone className="w-3.5 h-3.5 text-slate-400" /> {shipment.phoneNumber}
-                    </span>
-                  </div>
-
-                  <div className="bg-slate-900/60 p-3 rounded-xl border border-white/5 space-y-1 text-xs text-slate-300">
-                    <div className="flex items-center gap-1 text-ethio-accent font-semibold">
-                      <MapPin className="w-4 h-4 shrink-0" />
-                      <span>{shipment.region}, {shipment.subCity} ({shipment.woreda})</span>
-                    </div>
-                    <p className="text-slate-400 pl-5">{shipment.landmark}</p>
-                  </div>
-                </div>
-
-                {/* Dispatch Courier & Actions */}
-                <div className="flex flex-col items-start md:items-end gap-3 w-full md:w-auto border-t md:border-t-0 pt-4 md:pt-0 border-white/10">
-                  <div className="text-xs text-slate-400">
-                    Assigned Courier: <span className="font-semibold text-white">{shipment.courierName}</span>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2 w-full md:w-auto">
-                    {shipment.status === 'PROCESSING' && (
-                      <button
-                        onClick={() => handleUpdateStatus(shipment.id, 'SHIPPED')}
-                        className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl shadow-lg transition flex items-center gap-1.5"
-                      >
-                        <Truck className="w-4 h-4" /> Dispatch Rider
-                      </button>
-                    )}
-                    {shipment.status === 'SHIPPED' && (
-                      <button
-                        onClick={() => handleUpdateStatus(shipment.id, 'DELIVERED')}
-                        className="px-4 py-2 bg-ethio-accent hover:bg-emerald-600 text-ethio-dark font-bold text-xs rounded-xl shadow-lg transition flex items-center gap-1.5"
-                      >
-                        <CheckCircle2 className="w-4 h-4" /> Mark Delivered
-                      </button>
-                    )}
-                    {shipment.status === 'DELIVERED' && (
-                      <span className="px-3 py-1.5 bg-emerald-500/10 text-emerald-400 text-xs font-bold rounded-xl border border-emerald-500/20 flex items-center gap-1">
-                        <CheckCircle2 className="w-4 h-4" /> Completed
-                      </span>
-                    )}
-                  </div>
-                </div>
+        {metrics && (
+          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ['Awaiting dispatch', metrics.pendingCount],
+              ['In transit', metrics.inTransitCount],
+              ['Delivered', metrics.deliveredCount],
+              ['Delivery success', metrics.successRate],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+                <p className="text-xs uppercase tracking-wide text-slate-400">{label}</p>
+                <p className="mt-2 text-2xl font-bold text-white">{value}</p>
               </div>
             ))}
-          </div>
-        </div>
+          </section>
+        )}
 
+        <section className="space-y-4">
+          <h2 className="flex items-center gap-2 text-lg font-bold"><Package className="h-5 w-5 text-ethio-accent" />Active shipment queue</h2>
+          {shipments.length === 0 ? <p className="rounded-xl border border-white/10 p-6 text-sm text-slate-400">No active shipments.</p> : shipments.map((shipment) => (
+            <article key={shipment.id} className="flex flex-col gap-5 rounded-2xl border border-white/10 bg-white/[0.03] p-6 lg:flex-row lg:items-center lg:justify-between">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h3 className="font-bold text-white">{shipment.orderNumber}</h3>
+                  <span className="rounded-full bg-slate-800 px-3 py-1 text-xs text-slate-300">{shipment.status.replaceAll('_', ' ')}</span>
+                  <span className="text-xs text-slate-400">{shipment.deliveryType.replaceAll('_', ' ').toLowerCase()}</span>
+                </div>
+                <p className="text-sm text-slate-300">{shipment.buyer.fullName} · {formatMoney(shipment.totalAmount)}</p>
+                {shipment.buyer.phoneNumber && <p className="flex items-center gap-2 text-xs text-slate-400"><Phone className="h-3.5 w-3.5" />{shipment.buyer.phoneNumber}</p>}
+                <div className="rounded-xl border border-white/5 bg-slate-900/50 p-3 text-xs">
+                  <p className="flex items-center gap-2 font-semibold text-ethio-accent"><MapPin className="h-4 w-4" />{shipment.address.region}, {shipment.address.subCity}{shipment.address.woreda ? `, ${shipment.address.woreda}` : ''}</p>
+                  <p className="mt-1 pl-6 text-slate-400">{shipment.address.landmark}</p>
+                </div>
+                <p className="text-xs text-slate-400">{shipment.items.map((item) => `${item.quantity} × ${item.product.name}`).join(', ')}</p>
+              </div>
+              <div className="flex gap-2">
+                {(shipment.status === 'CONFIRMED' || shipment.status === 'PROCESSING') && (
+                  <button onClick={() => changeStatus(shipment.id, 'SHIPPED')} className="rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold hover:bg-white/10">Mark shipped</button>
+                )}
+                {shipment.status === 'SHIPPED' && (
+                  <button onClick={() => changeStatus(shipment.id, 'DELIVERED')} className="rounded-xl bg-ethio-accent px-4 py-3 text-sm font-bold text-ethio-dark">Mark delivered</button>
+                )}
+              </div>
+            </article>
+          ))}
+        </section>
       </div>
-    </div>
+    </main>
   );
 }
