@@ -19,6 +19,12 @@ export class ProductsController {
     return this.productsService.findAll(query);
   }
 
+  @Get('categories')
+  @ApiOperation({ summary: 'List product categories for the marketplace' })
+  async findCategories(): Promise<any> {
+    return this.productsService.findCategories();
+  }
+
   @Get(':slug')
   @ApiOperation({ summary: 'Get detailed product specifications, variants, and reviews by slug' })
   async findBySlug(@Param('slug') slug: string): Promise<any> {
@@ -27,7 +33,7 @@ export class ProductsController {
 
   @Post()
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.SELLER, Role.SUPER_ADMIN, Role.ADMIN)
+  @Roles(Role.SUPER_ADMIN, Role.ADMIN)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Create a new product with variants (Sellers & Admins)' })
   async create(@Body() dto: CreateProductDto): Promise<any> {

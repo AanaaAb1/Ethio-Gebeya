@@ -1,6 +1,5 @@
-import { IsEmail, IsNotEmpty, IsString, MinLength, IsOptional, IsEnum } from 'class-validator';
+import { IsEmail, IsNotEmpty, IsString, MinLength, IsOptional } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { Role } from '@ethio-gebaya/database';
 
 export class RegisterDto {
   @ApiProperty({ example: 'buyer@gebaya.et', description: 'User email address' })
@@ -22,9 +21,4 @@ export class RegisterDto {
   @IsOptional()
   @IsString()
   phoneNumber?: string;
-
-  @ApiProperty({ enum: Role, default: Role.BUYER, description: 'Role assigned upon registration' })
-  @IsOptional()
-  @IsEnum(Role)
-  role?: Role;
 }

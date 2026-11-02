@@ -2,7 +2,10 @@ import { Controller, Post, Get, Body, Param, UseGuards, Request } from '@nestjs/
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ReviewsService } from './reviews.service';
 import { CreateReviewDto } from './dto/create-review.dto';
-
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { Role } from '@ethio-gebaya/database';
 
 @ApiTags('Product Reviews')
 @Controller('reviews')
@@ -10,10 +13,12 @@ export class ReviewsController {
   constructor(private readonly reviewsService: ReviewsService) {}
 
   @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.BUYER)
+  @ApiBearerAuth()
   @ApiOperation({ summary: 'Submit a product review (Requires verified purchase)' })
   async createReview(@Request() req, @Body() dto: CreateReviewDto): Promise<any> {
-    const userId = req.user?.sub || 'buyer-demo-id';
-    return this.reviewsService.createReview(userId, dto);
+    return this.reviewsService.createReview(req.user.sub, dto);
   }
 
   @Get('product/:productId')

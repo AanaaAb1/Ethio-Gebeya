@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { JwtPayload } from '@ethio-gebaya/shared-types';
+import { getAccessTokenSecret } from '../config/jwt-secrets';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -23,7 +24,7 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       request.user = await this.jwtService.verifyAsync<JwtPayload>(token, {
-        secret: process.env.JWT_SECRET || 'super_secret_jwt_access_key_ethio_gebaya_2026',
+        secret: getAccessTokenSecret(),
       });
       return true;
     } catch {

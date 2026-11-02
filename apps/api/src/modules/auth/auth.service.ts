@@ -1,15 +1,11 @@
-import {
-  Injectable,
-  ConflictException,
-  UnauthorizedException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, ConflictException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { prisma } from '@ethio-gebaya/database';
 import * as bcrypt from 'bcryptjs';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { JwtPayload } from '@ethio-gebaya/shared-types';
+import { getAccessTokenSecret, getRefreshTokenSecret } from '../../common/config/jwt-secrets';
 
 @Injectable()
 export class AuthService {
@@ -38,7 +34,7 @@ export class AuthService {
         passwordHash,
         fullName: dto.fullName,
         phoneNumber: dto.phoneNumber,
-        role: dto.role || 'BUYER',
+        role: 'BUYER',
       },
     });
 
@@ -108,7 +104,7 @@ export class AuthService {
   private async generateTokens(
     userId: string,
     email: string,
-    role: any,
+    role: JwtPayload['role'],
     fullName: string,
   ) {
     const payload: JwtPayload = {
@@ -119,12 +115,12 @@ export class AuthService {
     };
 
     const accessToken = this.jwtService.sign(payload, {
-      secret: process.env.JWT_SECRET || 'super_secret_jwt_access_key_ethio_gebaya_2026',
+      secret: getAccessTokenSecret(),
       expiresIn: '15m',
     });
 
     const refreshToken = this.jwtService.sign(payload, {
-      secret: process.env.JWT_REFRESH_SECRET || 'super_secret_jwt_refresh_key_ethio_gebaya_2026',
+      secret: getRefreshTokenSecret(),
       expiresIn: '7d',
     });
 
