@@ -102,9 +102,11 @@ docker compose up -d
 ```
 
 ### 3. Setup Environment Variables
-Copy `.env.example` to `.env`, configure `DATABASE_URL`, and replace both JWT secret placeholders with different random secrets of at least 32 characters:
+Copy `.env.example` to `.env`, configure `DATABASE_URL`, and replace both JWT secret placeholders with different random secrets of at least 32 characters. If ports 5432 or 6379 are already in use, choose available host ports with `POSTGRES_HOST_PORT` and `REDIS_HOST_PORT`, and update `DATABASE_URL` to use the PostgreSQL host port:
 ```env
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/ethio_gebaya?schema=public"
+POSTGRES_HOST_PORT=5432
+REDIS_HOST_PORT=6379
 JWT_SECRET="replace-with-a-random-secret-at-least-32-characters"
 JWT_REFRESH_SECRET="replace-with-a-different-random-secret-at-least-32-characters"
 ```
